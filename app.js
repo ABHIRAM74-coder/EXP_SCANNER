@@ -1,87 +1,61 @@
 
 "use strict";
 
-
 // ==========================================
-// CONFIGURATION
+// 1. INTERNAL API CONFIGURATION
 // ==========================================
 
 const API_ENDPOINT =
-    "PASTE_YOUR_API_GATEWAY_ENDPOINT_HERE";
+    "https://pik7uyv0x2.execute-api.ap-southeast-2.amazonaws.com/extract";
 
 const MAX_FILE_SIZE = 3 * 1024 * 1024;
-
 const MAX_IMAGE_DIMENSION = 2400;
-
 const REQUEST_TIMEOUT = 180000;
 
 const MIME_TYPES = {
-
     pdf: "application/pdf",
-
     png: "image/png",
-
     jpeg: "image/jpeg",
-
     jpg: "image/jpeg",
-
     svg: "image/svg+xml"
-
 };
 
 
 // ==========================================
-// APPLICATION STATE
+// 2. APPLICATION STATE
 // ==========================================
 
 const $ = id => document.getElementById(id);
 
 let selectedFile = null;
-
 let preparedFile = null;
-
 let extractionResult = null;
-
 let confirmedDocument = null;
-
 let previewURL = null;
-
 let activeController = null;
-
 let operationId = 0;
 
 
 // ==========================================
-// SCREEN MANAGEMENT
+// 3. SCREEN MANAGEMENT
 // ==========================================
 
 const SCREENS = [
-
     "uploadScreen",
-
     "processingScreen",
-
     "previewScreen",
-
     "reviewScreen",
-
     "successScreen",
-
     "errorScreen"
-
 ];
-
 
 function showScreens(...visibleScreens) {
 
     for (const id of SCREENS) {
-
         $(id).hidden = !visibleScreens.includes(id);
-
     }
 
 }
-
 
 function showError(message) {
 
@@ -93,54 +67,40 @@ function showError(message) {
 
 }
 
-
 function releasePreview() {
 
     if (previewURL) {
-
         URL.revokeObjectURL(previewURL);
-
         previewURL = null;
-
     }
 
     $("preview").replaceChildren();
 
 }
 
-
 function resetScanner() {
 
     operationId++;
 
     if (activeController) {
-
         activeController.abort();
-
         activeController = null;
-
     }
 
     selectedFile = null;
-
     preparedFile = null;
-
     extractionResult = null;
-
     confirmedDocument = null;
 
     releasePreview();
 
     $("fields").replaceChildren();
-
     $("tables").replaceChildren();
-
     $("warnings").replaceChildren();
 
     $("warnings").hidden = true;
 
     $("fileInput").value = "";
-
     $("cameraInput").value = "";
 
     showScreens("uploadScreen");
@@ -149,7 +109,7 @@ function resetScanner() {
 
 
 // ==========================================
-// FILE SELECTION
+// 4. CAMERA AND FILE UPLOAD
 // ==========================================
 
 $("scanButton").addEventListener("click", () => {
@@ -158,13 +118,11 @@ $("scanButton").addEventListener("click", () => {
 
 });
 
-
 $("uploadButton").addEventListener("click", () => {
 
     $("fileInput").click();
 
 });
-
 
 for (const id of ["fileInput", "cameraInput"]) {
 
@@ -175,9 +133,7 @@ for (const id of ["fileInput", "cameraInput"]) {
         event.target.value = "";
 
         if (file) {
-
             selectDocument(file);
-
         }
 
     });
@@ -186,15 +142,16 @@ for (const id of ["fileInput", "cameraInput"]) {
 
 
 // ==========================================
-// FILE VALIDATION
+// 5. FILE VALIDATION
 // ==========================================
 
 function getExtension(filename) {
 
-    return filename.split(".").pop().toLowerCase();
+    return filename.includes(".")
+        ? filename.split(".").pop().toLowerCase()
+        : "";
 
 }
-
 
 async function validateFile(file) {
 
@@ -203,47 +160,41 @@ async function validateFile(file) {
     if (!Object.hasOwn(MIME_TYPES, extension)) {
 
         throw new Error(
-
-            "Please choose a PDF, PNG, JPEG, JPG or SVG file."
-
+            "Please choose a PDF, PNG, JPEG, JPG or SVG document."
         );
 
     }
 
     if (!file.size) {
 
-        throw new Error("The selected document is empty.");
+        throw new Error(
+            "The selected document is empty."
+        );
 
     }
 
     if (file.size > MAX_FILE_SIZE) {
 
         throw new Error(
-
             "Please choose a document smaller than 3 MB."
-
         );
 
     }
 
     const bytes = new Uint8Array(
-
         await file.slice(0, 16).arrayBuffer()
-
     );
+
+    // Validate PNG signature.
 
     if (extension === "png") {
 
         const signature = [
-
             137, 80, 78, 71, 13, 10, 26, 10
-
         ];
 
         if (!signature.every(
-
             (value, index) => bytes[index] === value
-
         )) {
 
             throw new Error("Invalid PNG document.");
@@ -252,16 +203,14 @@ async function validateFile(file) {
 
     }
 
+    // Validate JPEG signature.
+
     if (extension === "jpeg" || extension === "jpg") {
 
         if (
-
             bytes[0] !== 255 ||
-
             bytes[1] !== 216 ||
-
             bytes[2] !== 255
-
         ) {
 
             throw new Error("Invalid JPEG document.");
@@ -270,12 +219,12 @@ async function validateFile(file) {
 
     }
 
+    // Validate PDF signature.
+
     if (extension === "pdf") {
 
         const header = new TextDecoder().decode(
-
             bytes.slice(0, 5)
-
         );
 
         if (header !== "%PDF-") {
@@ -292,7 +241,7 @@ async function validateFile(file) {
 
 
 // ==========================================
-// SAFE SVG VALIDATION
+// 6. SVG VALIDATION
 // ==========================================
 
 async function readSVG(file) {
@@ -300,43 +249,30 @@ async function readSVG(file) {
     const text = await file.text();
 
     const content = text.replace(
-
         /^\s*<\?xml[^?]*\?>/,
-
         ""
-
     );
 
     if (/<!DOCTYPE|<!ENTITY|<\?/i.test(content)) {
 
         throw new Error(
-
-            "Unsupported SVG declarations."
-
+            "This SVG contains unsupported content."
         );
 
     }
 
     const doc = new DOMParser().parseFromString(
-
         text,
-
         "image/svg+xml"
-
     );
 
     const root = doc.documentElement;
 
     if (
-
         root.localName !== "svg" ||
-
         root.namespaceURI !==
-
             "http://www.w3.org/2000/svg" ||
-
         doc.querySelector("parsererror")
-
     ) {
 
         throw new Error("Invalid SVG document.");
@@ -345,74 +281,74 @@ async function readSVG(file) {
 
     const allowedTags = new Set([
 
-        "svg", "g", "defs", "path",
-
-        "rect", "circle", "ellipse",
-
-        "line", "polyline", "polygon",
-
-        "text", "tspan", "title", "desc",
-
-        "linearGradient", "radialGradient",
-
-        "stop", "clipPath", "mask",
-
-        "pattern", "symbol", "use", "image"
+        "svg",
+        "g",
+        "defs",
+        "path",
+        "rect",
+        "circle",
+        "ellipse",
+        "line",
+        "polyline",
+        "polygon",
+        "text",
+        "tspan",
+        "title",
+        "desc",
+        "linearGradient",
+        "radialGradient",
+        "stop",
+        "clipPath",
+        "mask",
+        "pattern",
+        "symbol",
+        "use",
+        "image"
 
     ]);
 
     const elements = [
-
         root,
-
         ...root.querySelectorAll("*")
-
     ];
 
     if (elements.length > 10000) {
 
-        throw new Error("SVG is too complex.");
+        throw new Error(
+            "The selected SVG is too complex."
+        );
 
     }
 
     for (const element of elements) {
 
         if (
-
             element.namespaceURI !== root.namespaceURI ||
-
             !allowedTags.has(element.localName)
-
         ) {
 
             throw new Error(
-
-                "SVG contains unsupported content."
-
+                "SVG contains unsupported elements."
             );
 
         }
 
         for (const attribute of element.attributes) {
 
-            const name = attribute.localName.toLowerCase();
+            const name =
+                attribute.localName.toLowerCase();
 
-            const value = attribute.value.trim();
+            const value =
+                attribute.value.trim();
 
             if (
-
                 name.startsWith("on") ||
-
                 name === "style" ||
-
                 name === "base"
-
             ) {
 
                 throw new Error(
-
                     "SVG contains unsupported active content."
-
                 );
 
             }
@@ -420,21 +356,16 @@ async function readSVG(file) {
             if (name === "href" || name === "src") {
 
                 const localReference =
-
                     /^#[a-zA-Z0-9_.:-]+$/.test(value);
 
                 const embeddedImage =
-
                     /^data:image\/(?:png|jpeg);base64,[a-zA-Z0-9+/=\s]+$/i
-
-                    .test(value);
+                        .test(value);
 
                 if (!localReference && !embeddedImage) {
 
                     throw new Error(
-
-                        "External SVG references are not allowed."
-
+                        "External SVG references are not supported."
                     );
 
                 }
@@ -444,17 +375,12 @@ async function readSVG(file) {
             if (/url\s*\(/i.test(value)) {
 
                 if (
-
                     !/^url\(\s*#[a-zA-Z0-9_.:-]+\s*\)$/i
-
-                    .test(value)
-
+                        .test(value)
                 ) {
 
                     throw new Error(
-
-                        "Unsupported SVG URL reference."
-
+                        "Unsupported SVG reference."
                     );
 
                 }
@@ -471,7 +397,7 @@ async function readSVG(file) {
 
 
 // ==========================================
-// IMAGE LOADING
+// 7. LOAD IMAGE
 // ==========================================
 
 function loadImage(url) {
@@ -483,9 +409,7 @@ function loadImage(url) {
         image.onload = () => resolve(image);
 
         image.onerror = () => reject(
-
             new Error("Unable to read the image.")
-
         );
 
         image.src = url;
@@ -496,7 +420,7 @@ function loadImage(url) {
 
 
 // ==========================================
-// SVG TO PNG CONVERSION
+// 8. CONVERT SVG TO PNG INTERNALLY
 // ==========================================
 
 async function convertSVGToPNG(file) {
@@ -504,13 +428,9 @@ async function convertSVGToPNG(file) {
     const svg = await readSVG(file);
 
     const url = URL.createObjectURL(
-
         new Blob([svg], {
-
             type: "image/svg+xml"
-
         })
-
     );
 
     try {
@@ -518,103 +438,90 @@ async function convertSVGToPNG(file) {
         const image = await loadImage(url);
 
         const width = image.naturalWidth;
-
         const height = image.naturalHeight;
 
         if (!width || !height) {
 
-            throw new Error("Invalid SVG dimensions.");
+            throw new Error(
+                "Invalid SVG dimensions."
+            );
 
         }
 
-        const scale = MAX_IMAGE_DIMENSION /
-
+        const scale =
+            MAX_IMAGE_DIMENSION /
             Math.max(width, height);
 
-        const canvas = document.createElement("canvas");
+        const canvas =
+            document.createElement("canvas");
 
         canvas.width = Math.max(
-
             1,
-
             Math.round(width * scale)
-
         );
 
         canvas.height = Math.max(
-
             1,
-
             Math.round(height * scale)
-
         );
 
         const ctx = canvas.getContext("2d");
 
         if (!ctx) {
 
-            throw new Error("Image conversion unavailable.");
+            throw new Error(
+                "Image conversion is unavailable."
+            );
 
         }
 
         ctx.fillStyle = "#ffffff";
 
         ctx.fillRect(
-
             0,
-
             0,
-
             canvas.width,
-
             canvas.height
-
         );
 
         ctx.drawImage(
-
             image,
-
             0,
-
             0,
-
             canvas.width,
-
             canvas.height
-
         );
 
-        const blob = await new Promise((resolve, reject) => {
+        const blob = await new Promise(
+            (resolve, reject) => {
 
-            canvas.toBlob(value => {
+                canvas.toBlob(value => {
 
-                if (value) {
+                    if (value) {
 
-                    resolve(value);
+                        resolve(value);
 
-                } else {
+                    } else {
 
-                    reject(
+                        reject(
+                            new Error(
+                                "Unable to convert SVG."
+                            )
+                        );
 
-                        new Error("SVG conversion failed.")
+                    }
 
-                    );
+                }, "image/png");
 
-                }
-
-            }, "image/png");
-
-        });
+            }
+        );
 
         return new File(
-
             [blob],
-
             file.name.replace(/\.svg$/i, ".png"),
-
-            { type: "image/png" }
-
+            {
+                type: "image/png"
+            }
         );
 
     } finally {
@@ -627,7 +534,7 @@ async function convertSVGToPNG(file) {
 
 
 // ==========================================
-// PREPARE DOCUMENT
+// 9. PREPARE DOCUMENT
 // ==========================================
 
 async function prepareDocument(file) {
@@ -647,26 +554,21 @@ async function prepareDocument(file) {
     if (processed.size > MAX_FILE_SIZE) {
 
         throw new Error(
-
             "The processed document exceeds 3 MB."
-
         );
 
     }
 
     return {
-
         file: processed,
-
         mimeType: mimeType
-
     };
 
 }
 
 
 // ==========================================
-// AUTOMATIC EXTRACTION ON SELECTION
+// 10. AUTOMATIC DOCUMENT PROCESSING
 // ==========================================
 
 async function selectDocument(file) {
@@ -680,14 +582,16 @@ async function selectDocument(file) {
     showScreens("processingScreen");
 
     $("processingMessage").textContent =
-
         "Preparing your document...";
 
     try {
 
-        const prepared = await prepareDocument(file);
+        const prepared =
+            await prepareDocument(file);
 
-        if (currentOperation !== operationId) return;
+        if (currentOperation !== operationId) {
+            return;
+        }
 
         preparedFile = prepared;
 
@@ -695,7 +599,9 @@ async function selectDocument(file) {
 
     } catch (error) {
 
-        if (currentOperation !== operationId) return;
+        if (currentOperation !== operationId) {
+            return;
+        }
 
         showError(error.message);
 
@@ -705,7 +611,7 @@ async function selectDocument(file) {
 
 
 // ==========================================
-// BASE64 ENCODING
+// 11. BASE64 CONVERSION
 // ==========================================
 
 function toBase64(file) {
@@ -717,18 +623,20 @@ function toBase64(file) {
         reader.onload = () => {
 
             resolve(
-
                 String(reader.result).split(",")[1]
-
             );
 
         };
 
-        reader.onerror = () => reject(
+        reader.onerror = () => {
 
-            new Error("Unable to read document.")
+            reject(
+                new Error(
+                    "Unable to read the selected document."
+                )
+            );
 
-        );
+        };
 
         reader.readAsDataURL(file);
 
@@ -738,7 +646,7 @@ function toBase64(file) {
 
 
 // ==========================================
-// API COMMUNICATION
+// 12. INVOKE API GATEWAY
 // ==========================================
 
 async function extractDocument() {
@@ -756,39 +664,29 @@ async function extractDocument() {
     showScreens("processingScreen");
 
     $("processingMessage").textContent =
-
         "Understanding and organizing your document...";
 
     const timeout = setTimeout(
-
         () => controller.abort(),
-
         REQUEST_TIMEOUT
-
     );
 
     try {
 
-        const endpoint = new URL(API_ENDPOINT);
+        const data = await toBase64(
+            currentFile.file
+        );
 
-        if (endpoint.protocol !== "https:") {
-
-            throw new Error("Invalid scanner configuration.");
-
+        if (currentOperation !== operationId) {
+            return;
         }
 
-        const data = await toBase64(currentFile.file);
-
-        if (currentOperation !== operationId) return;
-
-        const response = await fetch(endpoint, {
+        const response = await fetch(API_ENDPOINT, {
 
             method: "POST",
 
             headers: {
-
                 "Content-Type": "application/json"
-
             },
 
             body: JSON.stringify({
@@ -799,25 +697,50 @@ async function extractDocument() {
 
             }),
 
-            signal: controller.signal
+            signal: controller.signal,
+
+            cache: "no-store"
 
         });
 
-        const output = await response.json();
+        if (response.status === 504) {
+
+            throw new Error(
+                "Your document is taking longer than expected. " +
+                "Please try a smaller or simpler document."
+            );
+
+        }
+
+        let output;
+
+        try {
+
+            output = await response.json();
+
+        } catch {
+
+            throw new Error(
+                "The scanner service returned an unexpected response."
+            );
+
+        }
 
         if (!response.ok || output.error) {
 
             throw new Error(
 
-                output.error ||
-
-                "Unable to process the document."
+                typeof output.error === "string"
+                    ? output.error
+                    : "Unable to process your document."
 
             );
 
         }
 
-        if (currentOperation !== operationId) return;
+        if (currentOperation !== operationId) {
+            return;
+        }
 
         validateResponse(output);
 
@@ -828,33 +751,34 @@ async function extractDocument() {
         renderReview();
 
         showScreens(
-
             "previewScreen",
-
             "reviewScreen"
-
         );
 
     } catch (error) {
 
-        if (currentOperation !== operationId) return;
+        if (currentOperation !== operationId) {
+            return;
+        }
 
         if (error.name === "AbortError") {
 
             showError(
-
                 "Processing took too long. Please try again."
+            );
 
+        } else if (error instanceof TypeError) {
+
+            showError(
+                "Unable to connect to the scanner service. " +
+                "Please try again."
             );
 
         } else {
 
             showError(
-
                 error.message ||
-
                 "Unable to process your document."
-
             );
 
         }
@@ -875,26 +799,22 @@ async function extractDocument() {
 
 
 // ==========================================
-// VALIDATE BACKEND RESPONSE
+// 13. VALIDATE BACKEND RESPONSE
 // ==========================================
 
 function validateResponse(data) {
 
     if (
-
         !data ||
-
         typeof data.documentName !== "string" ||
-
         typeof data.documentType !== "string" ||
-
         !Array.isArray(data.fields) ||
-
         !Array.isArray(data.tables)
-
     ) {
 
-        throw new Error("Invalid scanner response.");
+        throw new Error(
+            "Invalid document extraction response."
+        );
 
     }
 
@@ -903,18 +823,16 @@ function validateResponse(data) {
     for (const field of data.fields) {
 
         if (
-
+            !field ||
             typeof field.key !== "string" ||
-
             typeof field.label !== "string" ||
-
             typeof field.value !== "string" ||
-
             keys.has(field.key)
-
         ) {
 
-            throw new Error("Invalid document field.");
+            throw new Error(
+                "Invalid extracted document field."
+            );
 
         }
 
@@ -925,46 +843,41 @@ function validateResponse(data) {
     for (const table of data.tables) {
 
         if (
-
+            !table ||
             typeof table.title !== "string" ||
-
             !Array.isArray(table.columns) ||
-
             !Array.isArray(table.rows)
-
         ) {
 
-            throw new Error("Invalid document table.");
+            throw new Error(
+                "Invalid extracted document table."
+            );
 
         }
 
         if (!table.columns.every(
-
             value => typeof value === "string"
-
         )) {
 
-            throw new Error("Invalid table columns.");
+            throw new Error(
+                "Invalid document table headings."
+            );
 
         }
 
         for (const row of table.rows) {
 
             if (
-
                 !Array.isArray(row) ||
-
                 row.length !== table.columns.length ||
-
                 !row.every(
-
                     value => typeof value === "string"
-
                 )
-
             ) {
 
-                throw new Error("Invalid table row.");
+                throw new Error(
+                    "Invalid document table row."
+                );
 
             }
 
@@ -972,11 +885,23 @@ function validateResponse(data) {
 
     }
 
+    if (
+        data.fields.length === 0 &&
+        data.tables.length === 0
+    ) {
+
+        throw new Error(
+            "No readable information was found. " +
+            "Please try a clearer document."
+        );
+
+    }
+
 }
 
 
 // ==========================================
-// ORIGINAL DOCUMENT PREVIEW
+// 14. ORIGINAL DOCUMENT PREVIEW
 // ==========================================
 
 function renderPreview() {
@@ -984,18 +909,19 @@ function renderPreview() {
     releasePreview();
 
     const blob = new Blob(
-
         [preparedFile.file],
-
-        { type: preparedFile.mimeType }
-
+        {
+            type: preparedFile.mimeType
+        }
     );
 
     previewURL = URL.createObjectURL(blob);
 
     let element;
 
-    if (preparedFile.mimeType === "application/pdf") {
+    if (
+        preparedFile.mimeType === "application/pdf"
+    ) {
 
         element = document.createElement("iframe");
 
@@ -1015,88 +941,91 @@ function renderPreview() {
 
     $("preview").appendChild(element);
 
-    $("filename").textContent = selectedFile.name;
+    $("filename").textContent =
+        selectedFile.name;
 
 }
 
 
 // ==========================================
-// DYNAMIC REVIEW FIELDS
+// 15. DYNAMIC REVIEW SCREEN
 // ==========================================
 
 function renderReview() {
 
     $("documentName").textContent =
-
         extractionResult.documentName;
 
     const container = $("fields");
 
     container.replaceChildren();
 
-    extractionResult.fields.forEach((field, index) => {
+    extractionResult.fields.forEach(
+        (field, index) => {
 
-        if (!field.value.trim()) return;
+            const wrapper =
+                document.createElement("div");
 
-        const wrapper = document.createElement("div");
+            wrapper.className = "field";
 
-        wrapper.className = "field";
+            const label =
+                document.createElement("label");
 
-        const label = document.createElement("label");
+            label.textContent = field.label;
 
-        label.textContent = field.label;
+            label.htmlFor = `review-field-${index}`;
 
-        label.htmlFor = `review-field-${index}`;
+            const multiline =
+                field.value.length > 100 ||
+                field.value.includes("\n");
 
-        const multiline =
+            const input = document.createElement(
+                multiline ? "textarea" : "input"
+            );
 
-            field.value.length > 100 ||
+            input.id = label.htmlFor;
 
-            field.value.includes("\n");
+            if (!multiline) {
 
-        const input = document.createElement(
+                input.type = "text";
 
-            multiline ? "textarea" : "input"
+            } else {
 
-        );
+                input.rows = 3;
 
-        input.id = label.htmlFor;
+            }
 
-        if (!multiline) {
+            input.value = field.value;
 
-            input.type = "text";
+            input.autocomplete = "off";
+
+            input.spellcheck = false;
+
+            input.addEventListener("input", () => {
+
+                field.value = input.value;
+
+            });
+
+            wrapper.append(label, input);
+
+            if (field.warning) {
+
+                const warning =
+                    document.createElement("p");
+
+                warning.className = "field-warning";
+
+                warning.textContent = field.warning;
+
+                wrapper.appendChild(warning);
+
+            }
+
+            container.appendChild(wrapper);
 
         }
-
-        input.value = field.value;
-
-        input.autocomplete = "off";
-
-        input.spellcheck = false;
-
-        input.addEventListener("input", () => {
-
-            field.value = input.value;
-
-        });
-
-        wrapper.append(label, input);
-
-        if (field.warning) {
-
-            const warning = document.createElement("p");
-
-            warning.className = "field-warning";
-
-            warning.textContent = field.warning;
-
-            wrapper.appendChild(warning);
-
-        }
-
-        container.appendChild(wrapper);
-
-    });
+    );
 
     renderTables();
 
@@ -1106,7 +1035,7 @@ function renderReview() {
 
 
 // ==========================================
-// DYNAMIC EDITABLE TABLES
+// 16. DYNAMIC EDITABLE TABLES
 // ==========================================
 
 function renderTables() {
@@ -1117,29 +1046,38 @@ function renderTables() {
 
     extractionResult.tables.forEach(table => {
 
-        const section = document.createElement("div");
+        const section =
+            document.createElement("div");
 
         section.className = "table-section";
 
-        const title = document.createElement("h3");
+        const title =
+            document.createElement("h3");
 
         title.textContent = table.title;
 
-        const wrapper = document.createElement("div");
+        const wrapper =
+            document.createElement("div");
 
         wrapper.className = "table-wrapper";
 
-        const element = document.createElement("table");
+        const element =
+            document.createElement("table");
 
-        const thead = document.createElement("thead");
+        const thead =
+            document.createElement("thead");
 
-        const headerRow = document.createElement("tr");
+        const headerRow =
+            document.createElement("tr");
 
         table.columns.forEach(column => {
 
-            const th = document.createElement("th");
+            const th =
+                document.createElement("th");
 
             th.textContent = column;
+
+            th.scope = "col";
 
             headerRow.appendChild(th);
 
@@ -1149,36 +1087,36 @@ function renderTables() {
 
         element.appendChild(thead);
 
-        const tbody = document.createElement("tbody");
+        const tbody =
+            document.createElement("tbody");
 
         table.rows.forEach((row, rowIndex) => {
 
-            const tr = document.createElement("tr");
+            const tr =
+                document.createElement("tr");
 
             row.forEach((value, columnIndex) => {
 
-                const td = document.createElement("td");
+                const td =
+                    document.createElement("td");
 
-                const input = document.createElement(
-
-                    "textarea"
-
-                );
+                const input =
+                    document.createElement("textarea");
 
                 input.value = value;
 
+                input.rows = 2;
+
+                input.spellcheck = false;
+
                 input.setAttribute(
-
                     "aria-label",
-
                     `${table.columns[columnIndex]}, row ${rowIndex + 1}`
-
                 );
 
                 input.addEventListener("input", () => {
 
                     table.rows[rowIndex][columnIndex] =
-
                         input.value;
 
                 });
@@ -1207,7 +1145,7 @@ function renderTables() {
 
 
 // ==========================================
-// DOCUMENT WARNINGS
+// 17. DOCUMENT WARNINGS
 // ==========================================
 
 function renderWarnings() {
@@ -1217,16 +1155,17 @@ function renderWarnings() {
     container.replaceChildren();
 
     const warnings = Array.isArray(
-
         extractionResult.warnings
-
-    ) ? extractionResult.warnings : [];
+    )
+        ? extractionResult.warnings
+        : [];
 
     container.hidden = warnings.length === 0;
 
     warnings.forEach(message => {
 
-        const paragraph = document.createElement("p");
+        const paragraph =
+            document.createElement("p");
 
         paragraph.textContent = String(message);
 
@@ -1238,7 +1177,7 @@ function renderWarnings() {
 
 
 // ==========================================
-// GENERATE CONFIRMED JSON INTERNALLY
+// 18. INTERNAL JSON GENERATION
 // ==========================================
 
 function buildConfirmedDocument() {
@@ -1246,11 +1185,9 @@ function buildConfirmedDocument() {
     return {
 
         documentType:
-
             extractionResult.documentType,
 
         documentName:
-
             extractionResult.documentName,
 
         fields: Object.fromEntries(
@@ -1263,7 +1200,7 @@ function buildConfirmedDocument() {
 
                     field.key,
 
-                    field.value.trim()
+                    field.value
 
                 ])
 
@@ -1281,14 +1218,16 @@ function buildConfirmedDocument() {
 
                     label: field.label,
 
-                    value: field.value.trim()
+                    value: field.value,
+
+                    sourceId: field.sourceId || null,
+
+                    page: field.page || null
 
                 })),
 
         tables: JSON.parse(
-
             JSON.stringify(extractionResult.tables)
-
         ),
 
         confirmedAt: new Date().toISOString()
@@ -1299,35 +1238,31 @@ function buildConfirmedDocument() {
 
 
 // ==========================================
-// CONFIRM DETAILS
+// 19. USER CONFIRMATION
 // ==========================================
 
 $("confirmButton").addEventListener("click", () => {
 
     if (!extractionResult) return;
 
-    const hasFields = extractionResult.fields.some(
+    const hasFields =
+        extractionResult.fields.some(
+            field => field.value.trim()
+        );
 
-        field => field.value.trim()
-
-    );
-
-    const hasTables = extractionResult.tables.some(
-
-        table => table.rows.some(
-
-            row => row.some(value => value.trim())
-
-        )
-
-    );
+    const hasTables =
+        extractionResult.tables.some(
+            table => table.rows.some(
+                row => row.some(
+                    value => value.trim()
+                )
+            )
+        );
 
     if (!hasFields && !hasTables) {
 
         alert(
-
             "No document information is available to confirm."
-
         );
 
         return;
@@ -1335,37 +1270,34 @@ $("confirmButton").addEventListener("click", () => {
     }
 
     // Generate final JSON internally.
+    // No download or export button.
 
     confirmedDocument = buildConfirmedDocument();
 
-    // Future FamilyKit integration point:
-    // await saveDocument(confirmedDocument);
-    //
-    // Permanent storage is not enabled.
-    // Do not claim that the document was saved.
+    // Future FamilyKit integration point.
+    // Permanent storage will be implemented later.
 
     document.dispatchEvent(
 
-        new CustomEvent("familykit:documentConfirmed", {
-
-            detail: structuredClone(confirmedDocument)
-
-        })
+        new CustomEvent(
+            "familykit:documentConfirmed",
+            {
+                detail: structuredClone(
+                    confirmedDocument
+                )
+            }
+        )
 
     );
 
     releasePreview();
 
     selectedFile = null;
-
     preparedFile = null;
-
     extractionResult = null;
 
     $("fields").replaceChildren();
-
     $("tables").replaceChildren();
-
     $("warnings").replaceChildren();
 
     showScreens("successScreen");
@@ -1374,69 +1306,48 @@ $("confirmButton").addEventListener("click", () => {
 
 
 // ==========================================
-// NAVIGATION EVENTS
+// 20. NAVIGATION
 // ==========================================
 
 $("cancelButton").addEventListener(
-
     "click",
-
     resetScanner
-
 );
-
 
 $("changeButton").addEventListener(
-
     "click",
-
     resetScanner
-
 );
-
 
 $("newScanButton").addEventListener(
-
     "click",
-
     resetScanner
-
 );
-
 
 $("chooseAnotherButton").addEventListener(
-
     "click",
-
     resetScanner
-
 );
-
 
 $("retryButton").addEventListener(
-
     "click",
-
     extractDocument
-
 );
 
+
+// ==========================================
+// 21. CLEANUP
+// ==========================================
 
 window.addEventListener("pagehide", () => {
 
-    if (activeController) {
-
-        activeController.abort();
-
-    }
-
-    releasePreview();
+    resetScanner();
 
 });
 
 
 // ==========================================
-// INITIAL SCREEN
+// 22. INITIAL SCREEN
 // ==========================================
 
 showScreens("uploadScreen");
