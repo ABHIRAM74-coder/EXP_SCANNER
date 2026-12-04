@@ -6,19 +6,13 @@
 
     <meta charset="UTF-8">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
 
-    <meta
-        name="description"
-        content="FamilyKit experimental AI document scanner"
-    >
+    <meta name="robots"
+          content="noindex,nofollow">
 
-    <meta name="robots" content="noindex, nofollow">
-
-    <title>FamilyKit - AI Document Scanner</title>
+    <title>FamilyKit - Smart Scanner</title>
 
     <link rel="stylesheet" href="style.css">
 
@@ -28,9 +22,7 @@
 
 <body>
 
-    <!-- ===================================== -->
-    <!-- HEADER                                -->
-    <!-- ===================================== -->
+    <!-- HEADER -->
 
     <header class="header">
 
@@ -38,499 +30,387 @@
 
             <h1>FamilyKit</h1>
 
-            <p>AI Document Scanner</p>
-
-            <span class="badge">
-                Experimental Version
-            </span>
+            <p>Smart Document Scanner</p>
 
         </div>
 
     </header>
 
 
-    <!-- ===================================== -->
-    <!-- MAIN APPLICATION                      -->
-    <!-- ===================================== -->
-
     <main class="container">
 
 
-        <!-- ================================= -->
-        <!-- API CONFIGURATION                 -->
-        <!-- ================================= -->
+        <!-- DOCUMENT SELECTION -->
 
-        <section class="card">
+        <section id="uploadScreen" class="card">
 
-            <h2>API Configuration</h2>
+            <div class="section-heading">
 
-            <div class="field">
+                <h2>Add a Document</h2>
 
-                <label for="endpoint">
-                    API Gateway Endpoint
-                </label>
-
-                <input
-                    id="endpoint"
-                    type="url"
-                    placeholder="https://your-api.execute-api.amazonaws.com/extract"
-                    autocomplete="off"
-                    spellcheck="false"
-                    required
-                >
-
-                <small>
-                    Enter your AWS API Gateway extraction endpoint.
-                </small>
-
-            </div>
-
-        </section>
-
-
-        <!-- ================================= -->
-        <!-- DOCUMENT SELECTION                -->
-        <!-- ================================= -->
-
-        <section class="card">
-
-            <h2>1. Select Document</h2>
-
-            <div class="field">
-
-                <label for="type">
-                    Document Type
-                </label>
-
-                <select id="type">
-
-                    <option value="auto" selected>
-                        Auto Detect
-                    </option>
-
-                    <option value="aadhaar">
-                        Aadhaar Card
-                    </option>
-
-                    <option value="pan">
-                        PAN Card
-                    </option>
-
-                    <option value="driving_licence">
-                        Driving Licence
-                    </option>
-
-                    <option value="passport">
-                        Passport
-                    </option>
-
-                </select>
-
-                <small>
-                    Select a document type or allow AI to detect it.
-                </small>
-
-            </div>
-
-
-            <!-- ============================= -->
-            <!-- FILE UPLOAD                   -->
-            <!-- ============================= -->
-
-            <div class="upload-area">
-
-                <div class="upload-option">
-
-                    <label for="file" class="upload-label">
-
-                        Upload Document
-
-                    </label>
-
-                    <input
-                        id="file"
-                        type="file"
-                        accept=".pdf,.png,.jpeg,.jpg,.svg"
-                    >
-
-                </div>
-
-
-                <!-- ========================= -->
-                <!-- CAMERA CAPTURE            -->
-                <!-- ========================= -->
-
-                <div class="upload-option">
-
-                    <label for="camera" class="upload-label">
-
-                        Capture Photo
-
-                    </label>
-
-                    <input
-                        id="camera"
-                        type="file"
-                        accept="image/jpeg,image/png"
-                        capture="environment"
-                    >
-
-                </div>
-
-            </div>
-
-
-            <!-- ============================= -->
-            <!-- SUPPORTED FORMATS             -->
-            <!-- ============================= -->
-
-            <div class="supported-formats">
-
-                <p>Supported file formats</p>
-
-                <div class="format-list">
-
-                    <span class="format">PDF</span>
-
-                    <span class="format">PNG</span>
-
-                    <span class="format">JPEG</span>
-
-                    <span class="format">JPG</span>
-
-                    <span class="format">SVG</span>
-
-                </div>
-
-                <small>
-                    Maximum file size: 3 MB
-                </small>
-
-                <small>
-                    SVG files are converted to PNG before extraction.
-                </small>
-
-            </div>
-
-
-            <!-- ============================= -->
-            <!-- SELECTED FILE INFORMATION     -->
-            <!-- ============================= -->
-
-            <div class="file-info">
-
-                <p id="filename">
-                    No document selected
+                <p>
+                    Scan or upload any document.
+                    We will organize the important
+                    information for you.
                 </p>
 
             </div>
 
-        </section>
+
+            <div class="upload-grid">
 
 
-        <!-- ================================= -->
-        <!-- DOCUMENT PREVIEW                  -->
-        <!-- ================================= -->
-
-        <section class="card">
-
-            <h2>2. Document Preview</h2>
-
-            <div id="preview" class="preview">
-
-                <div class="preview-placeholder">
-
-                    <p>No document to preview</p>
-
-                    <small>
-                        Upload a document or capture a photo.
-                    </small>
-
-                </div>
-
-            </div>
-
-
-            <!-- ============================= -->
-            <!-- EXTRACTION BUTTON             -->
-            <!-- ============================= -->
-
-            <div class="actions">
+                <!-- CAMERA -->
 
                 <button
-                    id="extract"
-                    class="primary-btn"
+                    id="scanButton"
+                    class="upload-card"
                     type="button"
-                    disabled
                 >
 
-                    Extract Details
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                    >
+
+                        <path d="M4 7h4l2-3h4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/>
+
+                        <circle cx="12" cy="14" r="4"/>
+
+                    </svg>
+
+                    <strong>Scan Document</strong>
+
+                    <small>Use your camera</small>
+
+                </button>
+
+
+                <!-- UPLOAD -->
+
+                <button
+                    id="uploadButton"
+                    class="upload-card"
+                    type="button"
+                >
+
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                    >
+
+                        <path d="M12 16V3"/>
+
+                        <path d="M7 8l5-5 5 5"/>
+
+                        <path d="M4 15v5h16v-5"/>
+
+                    </svg>
+
+                    <strong>Upload Document</strong>
+
+                    <small>Choose a file</small>
 
                 </button>
 
             </div>
 
 
-            <!-- ============================= -->
-            <!-- PROCESSING LOADER             -->
-            <!-- ============================= -->
+            <!-- HIDDEN FILE INPUTS -->
 
-            <div
-                id="loader"
-                class="loader-container"
+            <input
+                id="fileInput"
+                type="file"
+                accept=".pdf,.png,.jpeg,.jpg,.svg"
                 hidden
             >
 
-                <div class="spinner"></div>
-
-                <p>Processing document...</p>
-
-                <small>
-                    AI extraction and field validation in progress.
-                </small>
-
-            </div>
-
-
-            <!-- ============================= -->
-            <!-- STATUS MESSAGE                -->
-            <!-- ============================= -->
-
-            <div
-                id="status"
-                class="status"
-                role="status"
-                aria-live="polite"
+            <input
+                id="cameraInput"
+                type="file"
+                accept="image/jpeg,image/png"
+                capture="environment"
+                hidden
             >
 
-                Select a document to begin.
+
+            <div class="supported-formats">
+
+                PDF · PNG · JPEG · JPG · SVG
 
             </div>
+
+            <p class="file-limit">
+
+                Maximum file size: 3 MB
+
+            </p>
 
         </section>
 
 
-        <!-- ================================= -->
-        <!-- EXTRACTION RESULTS                -->
-        <!-- ================================= -->
+        <!-- PROCESSING SCREEN -->
 
         <section
-            id="results"
+            id="processingScreen"
+            class="card processing-card"
+            hidden
+        >
+
+            <div class="scanner-animation">
+
+                <div class="scan-line"></div>
+
+                <div class="document-symbol">
+
+                    <span></span>
+
+                    <span></span>
+
+                    <span></span>
+
+                    <span></span>
+
+                </div>
+
+            </div>
+
+            <h2>Understanding your document</h2>
+
+            <p id="processingMessage">
+
+                Identifying important information...
+
+            </p>
+
+            <p class="muted">
+
+                This may take a few moments.
+
+            </p>
+
+            <button
+                id="cancelButton"
+                class="secondary-button"
+                type="button"
+            >
+
+                Cancel
+
+            </button>
+
+        </section>
+
+
+        <!-- DOCUMENT PREVIEW -->
+
+        <section
+            id="previewScreen"
             class="card"
             hidden
         >
 
-            <h2>3. Review Extracted Details</h2>
+            <div class="heading-row">
 
-
-            <!-- ============================= -->
-            <!-- DETECTED DOCUMENT TYPE        -->
-            <!-- ============================= -->
-
-            <div class="detected-document">
-
-                <h3 id="detectedType"></h3>
-
-            </div>
-
-
-            <!-- ============================= -->
-            <!-- VERIFICATION INFORMATION      -->
-            <!-- ============================= -->
-
-            <div class="review-notice">
-
-                <p>
-                    AI has extracted and filtered the
-                    relevant document information.
-                </p>
-
-                <p>
-                    Please verify all values against
-                    the original document before confirming.
-                </p>
-
-                <small>
-                    Fields marked with * are mandatory.
-                </small>
-
-            </div>
-
-
-            <!-- ============================= -->
-            <!-- DYNAMIC EXTRACTED FIELDS      -->
-            <!-- ============================= -->
-
-            <!--
-                app.js dynamically generates fields here.
-
-                Labels are returned by Lambda 2.
-
-                No document-specific labels or input
-                fields are hardcoded in HTML.
-            -->
-
-            <div
-                id="fields"
-                class="fields-grid"
-            ></div>
-
-
-            <!-- ============================= -->
-            <!-- CONFIRM BUTTON                -->
-            <!-- ============================= -->
-
-            <div class="actions">
+                <h2>Original Document</h2>
 
                 <button
-                    id="confirm"
-                    class="primary-btn"
+                    id="changeButton"
+                    class="text-button"
                     type="button"
                 >
 
-                    Confirm &amp; Export JSON
+                    Change
 
                 </button>
 
             </div>
 
+            <p id="filename" class="muted"></p>
 
-            <!-- ============================= -->
-            <!-- DEVELOPER OUTPUTS             -->
-            <!-- ============================= -->
+            <div id="preview"></div>
 
-            <div class="developer-section">
-
-                <h2>4. Developer Outputs</h2>
-
-                <p>
-                    Inspect the extraction, filtering
-                    and validation pipeline.
-                </p>
+        </section>
 
 
-                <!-- ========================= -->
-                <!-- LAMBDA 1 RAW JSON         -->
-                <!-- ========================= -->
+        <!-- REVIEW SCREEN -->
 
-                <details class="json-panel">
+        <section
+            id="reviewScreen"
+            class="card"
+            hidden
+        >
 
-                    <summary>
+            <div class="document-heading">
 
-                        Lambda 1 - Raw AI Extraction
+                <div class="document-icon">
 
-                    </summary>
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                    >
 
-                    <p class="json-description">
+                        <path d="M6 2h8l5 5v15H6z"/>
 
-                        Complete structured information
-                        extracted by Amazon Nova 2 Lite,
-                        before business-field filtering.
+                        <path d="M14 2v6h5"/>
 
+                        <path d="M9 15l2 2 5-5"/>
+
+                    </svg>
+
+                </div>
+
+                <div>
+
+                    <p class="muted">
+                        Detected Document
                     </p>
 
-                    <pre id="raw"></pre>
+                    <h2 id="documentName"></h2>
 
-                </details>
-
-
-                <!-- ========================= -->
-                <!-- LAMBDA 2 FILTERED JSON    -->
-                <!-- ========================= -->
-
-                <details class="json-panel" open>
-
-                    <summary>
-
-                        Lambda 2 - Mapped &amp; Filtered JSON
-
-                    </summary>
-
-                    <p class="json-description">
-
-                        Selected business fields mapped
-                        to stable FamilyKit internal keys.
-                        This output also reflects your edits.
-
-                    </p>
-
-                    <pre id="mapped"></pre>
-
-                </details>
-
-
-                <!-- ========================= -->
-                <!-- PROCESSING DIAGNOSTICS    -->
-                <!-- ========================= -->
-
-                <details class="json-panel">
-
-                    <summary>
-
-                        Processing Diagnostics
-
-                    </summary>
-
-                    <p class="json-description">
-
-                        AI calls, token usage, processing time,
-                        mapping decisions, validation warnings
-                        and file conversion details.
-
-                    </p>
-
-                    <pre id="diagnostics"></pre>
-
-                </details>
+                </div>
 
             </div>
 
+
+            <div class="review-notice">
+
+                <h3>Review Details</h3>
+
+                <p>
+
+                    Please verify the information
+                    against your original document.
+
+                    You can correct any details
+                    before confirming.
+
+                </p>
+
+            </div>
+
+
+            <!-- DYNAMIC FIELDS -->
+
+            <div id="fields"></div>
+
+
+            <!-- DYNAMIC TABLES -->
+
+            <div id="tables"></div>
+
+
+            <!-- WARNINGS -->
+
+            <div id="warnings" hidden></div>
+
+
+            <!-- CONFIRM -->
+
+            <button
+                id="confirmButton"
+                class="primary-button"
+                type="button"
+            >
+
+                Confirm Details
+
+            </button>
+
         </section>
 
 
-        <!-- ================================= -->
-        <!-- PRIVACY NOTICE                    -->
-        <!-- ================================= -->
+        <!-- CONFIRMATION SCREEN -->
 
-        <section class="card privacy-notice">
+        <section
+            id="successScreen"
+            class="card success-card"
+            hidden
+        >
 
-            <h3>Experimental Testing Notice</h3>
+            <div class="success-icon">
 
-            <p>
+                ✓
 
-                This application is an experimental
-                document extraction prototype.
+            </div>
 
-                Use synthetic or redacted documents
-                during testing.
-
-            </p>
+            <h2>Details Confirmed</h2>
 
             <p>
 
-                Documents are submitted to AWS for
-                AI processing. Production authentication,
-                security and data residency verification
-                are pending.
+                Your document information
+                has been reviewed and confirmed.
 
             </p>
+
+            <button
+                id="newScanButton"
+                class="primary-button"
+                type="button"
+            >
+
+                Scan Another Document
+
+            </button>
 
         </section>
+
+
+        <!-- ERROR SCREEN -->
+
+        <section
+            id="errorScreen"
+            class="card error-card"
+            hidden
+        >
+
+            <h2>Unable to Process Document</h2>
+
+            <p id="errorMessage"></p>
+
+            <button
+                id="retryButton"
+                class="primary-button"
+                type="button"
+            >
+
+                Try Again
+
+            </button>
+
+            <button
+                id="chooseAnotherButton"
+                class="secondary-button"
+                type="button"
+            >
+
+                Choose Another Document
+
+            </button>
+
+        </section>
+
+
+        <p class="testing-notice">
+
+            Experimental scanner.
+            Use sample or redacted documents only.
+            Permanent storage is not enabled.
+
+        </p>
 
     </main>
 
 
-    <!-- ===================================== -->
-    <!-- FOOTER                                -->
-    <!-- ===================================== -->
+    <footer>
 
-    <footer class="footer">
-
-        <p>FamilyKit AI Document Scanner</p>
-
-        <small>
-            Powered by Amazon Nova 2 Lite
-        </small>
+        FamilyKit
 
     </footer>
 
