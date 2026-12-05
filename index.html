@@ -22,7 +22,9 @@
 
 <body>
 
-    <!-- HEADER -->
+    <!-- =========================================
+         HEADER
+    ========================================== -->
 
     <header class="header">
 
@@ -40,7 +42,9 @@
     <main class="container">
 
 
-        <!-- DOCUMENT UPLOAD SCREEN -->
+        <!-- =====================================
+             DOCUMENT UPLOAD SCREEN
+        ====================================== -->
 
         <section id="uploadScreen" class="card">
 
@@ -149,7 +153,9 @@
         </section>
 
 
-        <!-- PROCESSING SCREEN -->
+        <!-- =====================================
+             PROCESSING SCREEN
+        ====================================== -->
 
         <section
             id="processingScreen"
@@ -167,8 +173,11 @@
                 <div class="document-symbol">
 
                     <span></span>
+
                     <span></span>
+
                     <span></span>
+
                     <span></span>
 
                 </div>
@@ -206,7 +215,9 @@
         </section>
 
 
-        <!-- ORIGINAL DOCUMENT PREVIEW -->
+        <!-- =====================================
+             ORIGINAL DOCUMENT PREVIEW
+        ====================================== -->
 
         <section
             id="previewScreen"
@@ -237,7 +248,9 @@
         </section>
 
 
-        <!-- REVIEW EXTRACTED DETAILS -->
+        <!-- =====================================
+             REVIEW EXTRACTED DETAILS
+        ====================================== -->
 
         <section
             id="reviewScreen"
@@ -328,7 +341,9 @@
         </section>
 
 
-        <!-- CONFIRMATION SCREEN -->
+        <!-- =====================================
+             CONFIRMATION SCREEN
+        ====================================== -->
 
         <section
             id="successScreen"
@@ -367,7 +382,9 @@
         </section>
 
 
-        <!-- ERROR SCREEN -->
+        <!-- =====================================
+             ERROR SCREEN
+        ====================================== -->
 
         <section
             id="errorScreen"
@@ -409,11 +426,507 @@
 
             Experimental scanner.
             Use sample or redacted documents only.
-            Permanent storage is not enabled.
+            Permanent document storage is not enabled.
 
         </p>
 
     </main>
+
+
+    <!-- =========================================
+         DEVELOPER ANALYTICS
+    ========================================== -->
+
+    <section
+        id="developerAnalytics"
+        class="developer-analytics"
+    >
+
+        <button
+            id="developerToggle"
+            class="developer-toggle"
+            type="button"
+        >
+
+            <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                aria-hidden="true"
+            >
+
+                <rect
+                    x="4"
+                    y="10"
+                    width="16"
+                    height="11"
+                    rx="2"
+                />
+
+                <path
+                    d="M8 10V6a4 4 0 0 1 8 0v4"
+                />
+
+                <circle
+                    cx="12"
+                    cy="15"
+                    r="1"
+                />
+
+            </svg>
+
+            Developer Analytics
+
+        </button>
+
+
+        <!-- =====================================
+             DEVELOPER LOGIN PANEL
+        ====================================== -->
+
+        <div
+            id="developerLoginPanel"
+            class="developer-login"
+            hidden
+        >
+
+            <div class="developer-login-heading">
+
+                <div class="developer-lock-icon">
+
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        aria-hidden="true"
+                    >
+
+                        <rect
+                            x="4"
+                            y="10"
+                            width="16"
+                            height="11"
+                            rx="2"
+                        />
+
+                        <path
+                            d="M8 10V6a4 4 0 0 1 8 0v4"
+                        />
+
+                    </svg>
+
+                </div>
+
+                <h2>Developer Login</h2>
+
+                <p>
+
+                    Sign in to view AI token usage
+                    and scan performance.
+
+                </p>
+
+            </div>
+
+
+            <form id="developerLoginForm">
+
+                <div class="developer-form-field">
+
+                    <label for="developerMobile">
+
+                        Mobile Number
+
+                    </label>
+
+                    <input
+                        id="developerMobile"
+                        type="tel"
+                        inputmode="numeric"
+                        maxlength="10"
+                        autocomplete="username"
+                        placeholder="Enter mobile number"
+                        required
+                    >
+
+                </div>
+
+
+                <div class="developer-form-field">
+
+                    <label for="developerPassword">
+
+                        Password
+
+                    </label>
+
+                    <input
+                        id="developerPassword"
+                        type="password"
+                        maxlength="256"
+                        autocomplete="current-password"
+                        placeholder="Enter password"
+                        required
+                    >
+
+                </div>
+
+
+                <p
+                    id="developerLoginError"
+                    class="developer-error"
+                    role="alert"
+                ></p>
+
+
+                <button
+                    id="developerLoginButton"
+                    class="primary-button"
+                    type="submit"
+                >
+
+                    Login
+
+                </button>
+
+            </form>
+
+        </div>
+
+
+        <!-- =====================================
+             DEVELOPER DASHBOARD
+        ====================================== -->
+
+        <div
+            id="developerDashboard"
+            class="developer-dashboard"
+            hidden
+        >
+
+            <div class="analytics-header">
+
+                <div>
+
+                    <h2>
+
+                        AI Token Usage Dashboard
+
+                    </h2>
+
+                    <p>
+
+                        Actual Amazon Bedrock usage
+                        · Current browser session
+
+                    </p>
+
+                </div>
+
+
+                <button
+                    id="developerLogout"
+                    class="analytics-secondary-button"
+                    type="button"
+                >
+
+                    Logout
+
+                </button>
+
+            </div>
+
+
+            <!-- =================================
+                 ANALYTICS SUMMARY CARDS
+            ================================== -->
+
+            <div class="analytics-summary">
+
+                <div class="analytics-stat">
+
+                    <span>Total Scans</span>
+
+                    <strong id="analyticsTotalScans">
+
+                        0
+
+                    </strong>
+
+                </div>
+
+
+                <div class="analytics-stat">
+
+                    <span>Successful Scans</span>
+
+                    <strong
+                        id="analyticsSuccessScans"
+                        class="success-text"
+                    >
+
+                        0
+
+                    </strong>
+
+                </div>
+
+
+                <div class="analytics-stat">
+
+                    <span>Failed Scans</span>
+
+                    <strong
+                        id="analyticsFailedScans"
+                        class="error-text"
+                    >
+
+                        0
+
+                    </strong>
+
+                </div>
+
+
+                <div class="analytics-stat">
+
+                    <span>Total Input Tokens</span>
+
+                    <strong id="analyticsInputTokens">
+
+                        0
+
+                    </strong>
+
+                </div>
+
+
+                <div class="analytics-stat">
+
+                    <span>Total Output Tokens</span>
+
+                    <strong id="analyticsOutputTokens">
+
+                        0
+
+                    </strong>
+
+                </div>
+
+
+                <div class="analytics-stat">
+
+                    <span>Combined Tokens</span>
+
+                    <strong id="analyticsTotalTokens">
+
+                        0
+
+                    </strong>
+
+                </div>
+
+
+                <div class="analytics-stat">
+
+                    <span>Average Processing Time</span>
+
+                    <strong id="analyticsAverageTime">
+
+                        N/A
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================
+                 SCAN HISTORY TOOLBAR
+            ================================== -->
+
+            <div class="analytics-toolbar">
+
+                <div>
+
+                    <h3>Scan History</h3>
+
+                    <p>
+
+                        Updates automatically after each
+                        scan that returns analytics.
+
+                    </p>
+
+                </div>
+
+                <div class="analytics-actions">
+
+                    <button
+                        id="analyticsRefresh"
+                        class="analytics-secondary-button"
+                        type="button"
+                    >
+
+                        Refresh
+
+                    </button>
+
+
+                    <button
+                        id="analyticsClear"
+                        class="analytics-danger-button"
+                        type="button"
+                    >
+
+                        Clear History
+
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================
+                 DYNAMIC TOKEN CONSUMPTION TABLE
+            ================================== -->
+
+            <div
+                class="analytics-table-container"
+                tabindex="0"
+                aria-label="Scrollable scan analytics table"
+            >
+
+                <table class="analytics-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th scope="col">S.No</th>
+
+                            <th scope="col">Date &amp; Time (IST)</th>
+
+                            <th scope="col">Document Type</th>
+
+                            <th scope="col">Model Name</th>
+
+                            <th scope="col">Input Tokens</th>
+
+                            <th scope="col">Output Tokens</th>
+
+                            <th scope="col">Total Tokens</th>
+
+                            <th scope="col">AI Time</th>
+
+                            <th scope="col">Filter Time</th>
+
+                            <th scope="col">Total Time</th>
+
+                            <th scope="col">Status</th>
+
+                            <th scope="col">File Size</th>
+
+                            <th scope="col">MIME Type</th>
+
+                            <th scope="col">Extraction AI Calls</th>
+
+                            <th scope="col">Filter AI Calls</th>
+
+                            <th scope="col">Extracted Fields</th>
+
+                            <th scope="col">Retained Fields</th>
+
+                            <th scope="col">Extracted Tables</th>
+
+                            <th scope="col">Retained Tables</th>
+
+                            <th scope="col">Stop Reason</th>
+
+                            <th scope="col">Error Stage</th>
+
+                            <th scope="col">Bedrock Region</th>
+
+                            <th scope="col">Max Output Tokens</th>
+
+                            <th scope="col">Cache Read Tokens</th>
+
+                            <th scope="col">Cache Write Tokens</th>
+
+                            <th scope="col">Config Version</th>
+
+                            <th scope="col">Scan ID</th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="analyticsTableBody">
+
+                        <!--
+                            Rows are generated dynamically
+                            by app.js.
+                        -->
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <!-- ANALYTICS INFORMATION -->
+
+            <div class="analytics-notes">
+
+                <p>
+
+                    Scroll horizontally to view all
+                    technical details.
+
+                </p>
+
+                <p>
+
+                    Token counts are obtained from
+                    Amazon Bedrock responses.
+                    N/A indicates unavailable usage.
+                    Summary totals include known values only.
+
+                </p>
+
+                <p>
+
+                    History is limited to this browser session.
+                    Requests that do not return a response
+                    may not appear here.
+
+                </p>
+
+                <p>
+
+                    Prototype dashboard:
+                    login controls normal display only.
+                    Analytics are not protected from
+                    browser developer tools.
+
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================================
+         FOOTER
+    ========================================== -->
 
     <footer>
 

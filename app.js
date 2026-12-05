@@ -22,6 +22,9 @@ const SUPPORTED_EXTENSIONS = [
     "svg"
 ];
 
+const ANALYTICS_STORAGE_KEY =
+    "familykit_scan_analytics_v1";
+
 
 // =====================================================
 // 2. APPLICATION STATE
@@ -40,6 +43,10 @@ let processingTimer = null;
 let requestSequence = 0;
 
 let lastConfirmedDocument = null;
+
+let developerAuthenticated = false;
+
+let scanAnalyticsHistory = [];
 
 
 // =====================================================
@@ -76,7 +83,29 @@ const ELEMENT_IDS = [
     "newScanButton",
     "errorMessage",
     "retryButton",
-    "chooseAnotherButton"
+    "chooseAnotherButton",
+
+    // Developer Analytics
+
+    "developerToggle",
+    "developerLoginPanel",
+    "developerLoginForm",
+    "developerMobile",
+    "developerPassword",
+    "developerLoginButton",
+    "developerLoginError",
+    "developerDashboard",
+    "developerLogout",
+    "analyticsRefresh",
+    "analyticsClear",
+    "analyticsTableBody",
+    "analyticsTotalScans",
+    "analyticsSuccessScans",
+    "analyticsFailedScans",
+    "analyticsInputTokens",
+    "analyticsOutputTokens",
+    "analyticsTotalTokens",
+    "analyticsAverageTime"
 ];
 
 
@@ -95,6 +124,8 @@ function initializeApplication() {
 
     bindEvents();
 
+    initializeDeveloperAnalytics();
+
     showScreen("uploadScreen");
 
     console.info(
@@ -110,6 +141,7 @@ function initializeApplication() {
         REQUEST_TIMEOUT / 1000,
         "seconds"
     );
+
 }
 
 
@@ -137,6 +169,7 @@ function bindEvents() {
                 elements.fileInput?.click();
 
             }
+
         }
     );
 
@@ -192,6 +225,7 @@ function bindEvents() {
 
         }
     );
+
 }
 
 
@@ -207,7 +241,8 @@ function showScreen(...screenIds) {
 
         if (!element) return;
 
-        const visible = screenIds.includes(id);
+        const visible =
+            screenIds.includes(id);
 
         element.hidden = !visible;
 
@@ -225,6 +260,7 @@ function showScreen(...screenIds) {
         top: 0,
         behavior: "auto"
     });
+
 }
 
 
@@ -260,7 +296,9 @@ async function handleFileSelection(event) {
             await prepareFile(file);
 
         if (sequence !== requestSequence) {
+
             return;
+
         }
 
         currentFile = preparedFile;
@@ -270,14 +308,18 @@ async function handleFileSelection(event) {
     } catch (error) {
 
         if (sequence !== requestSequence) {
+
             return;
+
         }
 
         showError(
             error.message ||
             "Unable to prepare your document."
         );
+
     }
+
 }
 
 
@@ -291,20 +333,28 @@ function getFileExtension(filename) {
         .split(".")
         .pop()
         .toLowerCase();
+
 }
 
 
 function getMimeType(extension) {
 
     const mimeTypes = {
+
         pdf: "application/pdf",
+
         png: "image/png",
+
         jpg: "image/jpeg",
+
         jpeg: "image/jpeg",
+
         svg: "image/svg+xml"
+
     };
 
     return mimeTypes[extension] || "";
+
 }
 
 
@@ -327,6 +377,7 @@ async function prepareFile(file) {
             "Unsupported file format. " +
             "Upload PDF, PNG, JPG, JPEG or SVG."
         );
+
     }
 
     if (file.size === 0) {
@@ -334,6 +385,7 @@ async function prepareFile(file) {
         throw new Error(
             "The selected document is empty."
         );
+
     }
 
     if (file.size > MAX_FILE_SIZE) {
@@ -341,6 +393,7 @@ async function prepareFile(file) {
         throw new Error(
             "The document exceeds the 3 MB limit."
         );
+
     }
 
     const mimeType =
@@ -352,11 +405,17 @@ async function prepareFile(file) {
             await convertSVGToPNG(file);
 
         return {
+
             name: file.name,
+
             mimeType: "image/png",
+
             blob: converted,
+
             size: converted.size
+
         };
+
     }
 
     await validateFileSignature(
@@ -373,22 +432,33 @@ async function prepareFile(file) {
             );
 
         return {
+
             name: file.name,
+
             mimeType: optimized.type,
+
             blob: optimized,
+
             size: optimized.size
+
         };
+
     }
 
     // Preserve the entire PDF.
-    // Do not split or remove any pages.
 
     return {
+
         name: file.name,
+
         mimeType: "application/pdf",
+
         blob: file,
+
         size: file.size
+
     };
+
 }
 
 
@@ -420,6 +490,7 @@ async function validateFileSignature(
         "image/jpeg": [
             0xFF, 0xD8, 0xFF
         ]
+
     };
 
     const signature =
@@ -430,11 +501,14 @@ async function validateFileSignature(
         throw new Error(
             "Unsupported document format."
         );
+
     }
 
     const valid = signature.every(
+
         (value, index) =>
             bytes[index] === value
+
     );
 
     if (!valid) {
@@ -443,7 +517,9 @@ async function validateFileSignature(
             "The file content does not match " +
             "its document format."
         );
+
     }
+
 }
 
 
@@ -454,6 +530,7 @@ async function validateFileSignature(
 function loadImage(blob) {
 
     return new Promise(
+
         (resolve, reject) => {
 
             const url =
@@ -478,11 +555,15 @@ function loadImage(blob) {
                         "Unable to read the image."
                     )
                 );
+
             };
 
             image.src = url;
+
         }
+
     );
+
 }
 
 
@@ -511,6 +592,7 @@ async function optimizeImage(
         throw new Error(
             "Invalid image dimensions."
         );
+
     }
 
     if (
@@ -522,6 +604,7 @@ async function optimizeImage(
             [file],
             { type: mimeType }
         );
+
     }
 
     const scale = Math.min(
@@ -557,6 +640,7 @@ async function optimizeImage(
         throw new Error(
             "Image processing is unavailable."
         );
+
     }
 
     if (mimeType === "image/jpeg") {
@@ -569,6 +653,7 @@ async function optimizeImage(
             canvas.width,
             canvas.height
         );
+
     }
 
     context.drawImage(
@@ -604,6 +689,7 @@ async function optimizeImage(
             "image/jpeg",
             0.85
         );
+
     }
 
     if (optimized.size > MAX_FILE_SIZE) {
@@ -611,9 +697,11 @@ async function optimizeImage(
         throw new Error(
             "The optimized image exceeds 3 MB."
         );
+
     }
 
     return optimized;
+
 }
 
 
@@ -624,9 +712,11 @@ function canvasToBlob(
 ) {
 
     return new Promise(
+
         (resolve, reject) => {
 
             canvas.toBlob(
+
                 blob => {
 
                     if (!blob) {
@@ -638,16 +728,23 @@ function canvasToBlob(
                         );
 
                         return;
+
                     }
 
                     resolve(blob);
 
                 },
+
                 mimeType,
+
                 quality
+
             );
+
         }
+
     );
+
 }
 
 
@@ -666,6 +763,7 @@ async function convertSVGToPNG(file) {
         throw new Error(
             "Unsupported SVG content."
         );
+
     }
 
     const parser = new DOMParser();
@@ -685,6 +783,7 @@ async function convertSVGToPNG(file) {
         throw new Error(
             "Invalid SVG document."
         );
+
     }
 
     const root =
@@ -701,12 +800,11 @@ async function convertSVGToPNG(file) {
         throw new Error(
             "Invalid SVG document."
         );
+
     }
 
-    // Only basic, self-contained SVG elements
-    // are accepted.
-
     const allowedElements = new Set([
+
         "svg",
         "g",
         "path",
@@ -726,9 +824,11 @@ async function convertSVGToPNG(file) {
         "mask",
         "title",
         "desc"
+
     ]);
 
     const allowedAttributes = new Set([
+
         "xmlns",
         "id",
         "width",
@@ -777,11 +877,15 @@ async function convertSVGToPNG(file) {
         "mask",
         "dx",
         "dy"
+
     ]);
 
     const allElements = [
+
         root,
+
         ...root.querySelectorAll("*")
+
     ];
 
     for (const node of allElements) {
@@ -797,6 +901,7 @@ async function convertSVGToPNG(file) {
             throw new Error(
                 "SVG contains unsupported elements."
             );
+
         }
 
         for (
@@ -813,12 +918,11 @@ async function convertSVGToPNG(file) {
                 throw new Error(
                     "SVG contains unsupported attributes."
                 );
+
             }
 
             const value =
                 attribute.value.trim();
-
-            // Allow only local SVG references.
 
             if (
                 /url\s*\(/i.test(value) &&
@@ -828,6 +932,7 @@ async function convertSVGToPNG(file) {
                 throw new Error(
                     "External SVG resources are not allowed."
                 );
+
             }
 
             if (
@@ -840,8 +945,11 @@ async function convertSVGToPNG(file) {
                 throw new Error(
                     "External SVG resources are not allowed."
                 );
+
             }
+
         }
+
     }
 
     const serialized =
@@ -863,9 +971,13 @@ async function convertSVGToPNG(file) {
         image.naturalHeight || 1000;
 
     const scale = Math.min(
+
         1,
+
         MAX_IMAGE_DIMENSION / width,
+
         MAX_IMAGE_DIMENSION / height
+
     );
 
     const canvas =
@@ -889,6 +1001,7 @@ async function convertSVGToPNG(file) {
         throw new Error(
             "SVG conversion is unavailable."
         );
+
     }
 
     context.fillStyle = "#ffffff";
@@ -918,9 +1031,11 @@ async function convertSVGToPNG(file) {
         throw new Error(
             "The converted SVG exceeds 3 MB."
         );
+
     }
 
     return png;
+
 }
 
 
@@ -931,6 +1046,7 @@ async function convertSVGToPNG(file) {
 function blobToBase64(blob) {
 
     return new Promise(
+
         (resolve, reject) => {
 
             const reader =
@@ -953,11 +1069,13 @@ function blobToBase64(blob) {
                     );
 
                     return;
+
                 }
 
                 resolve(
                     result.slice(commaIndex + 1)
                 );
+
             };
 
             reader.onerror = () => {
@@ -967,11 +1085,15 @@ function blobToBase64(blob) {
                         "Unable to read the document."
                     )
                 );
+
             };
 
             reader.readAsDataURL(blob);
+
         }
+
     );
+
 }
 
 
@@ -988,6 +1110,7 @@ async function processDocument() {
         );
 
         return;
+
     }
 
     cancelActiveRequest();
@@ -1010,6 +1133,7 @@ async function processDocument() {
     let timedOut = false;
 
     const timeoutId = setTimeout(
+
         () => {
 
             timedOut = true;
@@ -1017,7 +1141,9 @@ async function processDocument() {
             controller.abort();
 
         },
+
         REQUEST_TIMEOUT
+
     );
 
     const startedAt =
@@ -1031,7 +1157,9 @@ async function processDocument() {
         if (
             sequence !== requestSequence
         ) {
+
             return;
+
         }
 
         console.info(
@@ -1043,8 +1171,11 @@ async function processDocument() {
         );
 
         const response = await fetch(
+
             API_ENDPOINT,
+
             {
+
                 method: "POST",
 
                 mode: "cors",
@@ -1052,17 +1183,26 @@ async function processDocument() {
                 credentials: "omit",
 
                 headers: {
+
                     "Content-Type":
                         "application/json"
+
                 },
 
                 body: JSON.stringify({
+
+                    action: "extract",
+
                     mimeType: file.mimeType,
+
                     data: base64Data
+
                 }),
 
                 signal: controller.signal
+
             }
+
         );
 
         const responseText =
@@ -1085,17 +1225,48 @@ async function processDocument() {
                         response.status
                     )
                 );
+
             }
 
             throw new Error(
                 "The server returned an invalid response."
             );
+
+        }
+
+        // =========================================
+        // CAPTURE SCAN ANALYTICS
+        // =========================================
+        //
+        // Capture analytics before checking
+        // the HTTP response status.
+        //
+        // Failed extractions may also consume tokens.
+
+        if (result?.analytics) {
+
+            try {
+
+                recordScanAnalytics(
+                    result.analytics
+                );
+
+            } catch {
+
+                console.warn(
+                    "Unable to record scan analytics."
+                );
+
+            }
+
         }
 
         if (
             sequence !== requestSequence
         ) {
+
             return;
+
         }
 
         console.info(
@@ -1108,12 +1279,14 @@ async function processDocument() {
             console.error(
                 "Document processing failed",
                 {
+
                     status: response.status,
 
                     stage:
                         typeof result?.stage === "string"
                             ? result.stage
                             : "UNKNOWN"
+
                 }
             );
 
@@ -1123,6 +1296,7 @@ async function processDocument() {
                     result
                 )
             );
+
         }
 
         validateExtractionResponse(result);
@@ -1132,6 +1306,7 @@ async function processDocument() {
         console.info(
             "Document processing completed",
             {
+
                 durationSeconds:
                     Math.round(
                         (
@@ -1145,16 +1320,9 @@ async function processDocument() {
 
                 tableCount:
                     result.tables.length
+
             }
         );
-
-        if (result.diagnostics) {
-
-            console.info(
-                "Processing diagnostics:",
-                result.diagnostics
-            );
-        }
 
         renderDocumentPreview();
 
@@ -1165,7 +1333,9 @@ async function processDocument() {
         if (
             sequence !== requestSequence
         ) {
+
             return;
+
         }
 
         if (timedOut) {
@@ -1197,6 +1367,7 @@ async function processDocument() {
                 error.message ||
                 "Unable to process your document."
             );
+
         }
 
     } finally {
@@ -1210,8 +1381,11 @@ async function processDocument() {
             stopProcessingTimer();
 
             activeController = null;
+
         }
+
     }
+
 }
 
 
@@ -1279,6 +1453,7 @@ function getHTTPErrorMessage(
                     "AI document extraction failed. " +
                     "Please retry."
                 );
+
             }
 
             if (
@@ -1290,6 +1465,7 @@ function getHTTPErrorMessage(
                     "Document filtering failed. " +
                     "Please retry."
                 );
+
             }
 
             return (
@@ -1318,7 +1494,9 @@ function getHTTPErrorMessage(
                 "Unable to process your document. " +
                 "HTTP status: " + status
             );
+
     }
+
 }
 
 
@@ -1337,6 +1515,7 @@ function validateExtractionResponse(result) {
         throw new Error(
             "Invalid document response."
         );
+
     }
 
     if (
@@ -1349,6 +1528,7 @@ function validateExtractionResponse(result) {
         throw new Error(
             "Invalid document metadata."
         );
+
     }
 
     if (
@@ -1359,14 +1539,19 @@ function validateExtractionResponse(result) {
         throw new Error(
             "Invalid extracted document structure."
         );
+
     }
 
     const usedKeys = new Set();
 
     const blockedKeys = new Set([
+
         "__proto__",
+
         "prototype",
+
         "constructor"
+
     ]);
 
     for (const field of result.fields) {
@@ -1385,9 +1570,11 @@ function validateExtractionResponse(result) {
             throw new Error(
                 "Invalid extracted field."
             );
+
         }
 
         usedKeys.add(field.key);
+
     }
 
     for (const table of result.tables) {
@@ -1403,6 +1590,7 @@ function validateExtractionResponse(result) {
             throw new Error(
                 "Invalid extracted table."
             );
+
         }
 
         if (
@@ -1415,6 +1603,7 @@ function validateExtractionResponse(result) {
             throw new Error(
                 "Invalid table columns."
             );
+
         }
 
         for (const row of table.rows) {
@@ -1432,8 +1621,11 @@ function validateExtractionResponse(result) {
                 throw new Error(
                     "Invalid table row."
                 );
+
             }
+
         }
+
     }
 
     if (
@@ -1444,7 +1636,9 @@ function validateExtractionResponse(result) {
         throw new Error(
             "No usable document information was found."
         );
+
     }
+
 }
 
 
@@ -1463,6 +1657,7 @@ function startProcessingTimer() {
     );
 
     processingTimer = setInterval(
+
         () => {
 
             const seconds = Math.floor(
@@ -1496,6 +1691,7 @@ function startProcessingTimer() {
 
                 message =
                     "Waiting for the server to complete processing...";
+
             }
 
             const minutes =
@@ -1506,17 +1702,27 @@ function startProcessingTimer() {
                     .padStart(2, "0");
 
             setProcessingMessage(
+
                 message +
+
                 " (" +
+
                 minutes +
+
                 ":" +
+
                 remainingSeconds +
+
                 ")"
+
             );
 
         },
+
         1000
+
     );
+
 }
 
 
@@ -1527,7 +1733,9 @@ function stopProcessingTimer() {
         clearInterval(processingTimer);
 
         processingTimer = null;
+
     }
+
 }
 
 
@@ -1537,7 +1745,9 @@ function setProcessingMessage(message) {
 
         elements.processingMessage.textContent =
             message;
+
     }
+
 }
 
 
@@ -1555,6 +1765,7 @@ function renderDocumentPreview() {
 
         elements.filename.textContent =
             currentFile.name;
+
     }
 
     if (!elements.preview) return;
@@ -1605,7 +1816,9 @@ function renderDocumentPreview() {
         image.style.height = "auto";
 
         elements.preview.appendChild(image);
+
     }
+
 }
 
 
@@ -1616,7 +1829,9 @@ function releasePreviewURL() {
         URL.revokeObjectURL(previewURL);
 
         previewURL = null;
+
     }
+
 }
 
 
@@ -1632,6 +1847,7 @@ function renderReviewScreen() {
 
         elements.documentName.textContent =
             extractedDocument.documentName;
+
     }
 
     renderDynamicFields(
@@ -1650,6 +1866,7 @@ function renderReviewScreen() {
         "previewScreen",
         "reviewScreen"
     );
+
 }
 
 
@@ -1664,6 +1881,7 @@ function renderDynamicFields(fields) {
     elements.fields.replaceChildren();
 
     fields.forEach(
+
         (field, index) => {
 
             const wrapper =
@@ -1685,10 +1903,14 @@ function renderDynamicFields(fields) {
 
             const input =
                 document.createElement(
+
                     field.value.length > 100 ||
                     field.value.includes("\n")
+
                         ? "textarea"
+
                         : "input"
+
                 );
 
             input.id = inputId;
@@ -1705,6 +1927,7 @@ function renderDynamicFields(fields) {
             } else {
 
                 input.rows = 3;
+
             }
 
             input.value = field.value;
@@ -1717,12 +1940,15 @@ function renderDynamicFields(fields) {
                 field.key;
 
             input.addEventListener(
+
                 "input",
+
                 () => {
 
                     field.value = input.value;
 
                 }
+
             );
 
             wrapper.appendChild(label);
@@ -1744,6 +1970,7 @@ function renderDynamicFields(fields) {
                     field.warning;
 
                 wrapper.appendChild(warning);
+
             }
 
             if (
@@ -1761,13 +1988,17 @@ function renderDynamicFields(fields) {
                     "Page " + field.page;
 
                 wrapper.appendChild(page);
+
             }
 
             elements.fields.appendChild(
                 wrapper
             );
+
         }
+
     );
+
 }
 
 
@@ -1785,6 +2016,7 @@ function renderDynamicTables(tables) {
         tables.length === 0;
 
     tables.forEach(
+
         (table, tableIndex) => {
 
             const wrapper =
@@ -1823,6 +2055,7 @@ function renderDynamicTables(tables) {
                 document.createElement("tr");
 
             table.columns.forEach(
+
                 column => {
 
                     const th =
@@ -1833,7 +2066,9 @@ function renderDynamicTables(tables) {
                     th.textContent = column;
 
                     headerRow.appendChild(th);
+
                 }
+
             );
 
             thead.appendChild(headerRow);
@@ -1844,12 +2079,14 @@ function renderDynamicTables(tables) {
                 document.createElement("tbody");
 
             table.rows.forEach(
+
                 (row, rowIndex) => {
 
                     const tr =
                         document.createElement("tr");
 
                     row.forEach(
+
                         (value, columnIndex) => {
 
                             const td =
@@ -1874,34 +2111,47 @@ function renderDynamicTables(tables) {
                             input.spellcheck = false;
 
                             input.setAttribute(
+
                                 "aria-label",
+
                                 table.columns[columnIndex] +
+
                                 ", row " +
+
                                 (rowIndex + 1)
+
                             );
 
                             input.dataset.tableIndex =
                                 String(tableIndex);
 
                             input.addEventListener(
+
                                 "input",
+
                                 () => {
 
                                     table.rows
                                         [rowIndex]
                                         [columnIndex] =
                                             input.value;
+
                                 }
+
                             );
 
                             td.appendChild(input);
 
                             tr.appendChild(td);
+
                         }
+
                     );
 
                     tbody.appendChild(tr);
+
                 }
+
             );
 
             htmlTable.appendChild(tbody);
@@ -1917,8 +2167,11 @@ function renderDynamicTables(tables) {
             elements.tables.appendChild(
                 wrapper
             );
+
         }
+
     );
+
 }
 
 
@@ -1934,17 +2187,23 @@ function renderWarnings(warnings) {
 
     const validWarnings =
         Array.isArray(warnings)
+
             ? warnings.filter(
+
                 warning =>
+
                     typeof warning === "string" &&
                     warning.trim()
+
             )
+
             : [];
 
     elements.warnings.hidden =
         validWarnings.length === 0;
 
     validWarnings.forEach(
+
         warning => {
 
             const item =
@@ -1958,8 +2217,11 @@ function renderWarnings(warnings) {
             elements.warnings.appendChild(
                 item
             );
+
         }
+
     );
+
 }
 
 
@@ -1976,11 +2238,14 @@ function confirmDocument() {
         );
 
         return;
+
     }
 
     const fieldDetails =
         extractedDocument.fields.map(
+
             field => ({
+
                 key: field.key,
 
                 semanticKey:
@@ -1996,16 +2261,23 @@ function confirmDocument() {
 
                 page:
                     field.page || null
+
             })
+
         );
 
     const fields = Object.fromEntries(
 
         fieldDetails.map(
+
             field => [
+
                 field.key,
+
                 field.value
+
             ]
+
         )
 
     );
@@ -2030,39 +2302,45 @@ function confirmDocument() {
 
         confirmedAt:
             new Date().toISOString()
+
     };
 
     lastConfirmedDocument =
         confirmedDocument;
 
-    // Dispatch confirmed document information
-    // for future FamilyKit integration.
-    //
-    // No S3 or DynamoDB storage is performed.
-
     document.dispatchEvent(
+
         new CustomEvent(
+
             "familykit:documentConfirmed",
+
             {
+
                 detail: confirmedDocument
+
             }
+
         )
+
     );
 
     console.info(
         "Document information confirmed",
         {
+
             fieldCount:
                 fieldDetails.length,
 
             tableCount:
                 confirmedDocument.tables.length
+
         }
     );
 
     releasePreviewURL();
 
     showScreen("successScreen");
+
 }
 
 
@@ -2077,9 +2355,11 @@ function cancelActiveRequest() {
         activeController.abort();
 
         activeController = null;
+
     }
 
     stopProcessingTimer();
+
 }
 
 
@@ -2090,6 +2370,7 @@ function cancelProcessing() {
     cancelActiveRequest();
 
     resetApplication();
+
 }
 
 
@@ -2104,9 +2385,11 @@ function retryProcessing() {
         resetApplication();
 
         return;
+
     }
 
     processDocument();
+
 }
 
 
@@ -2122,15 +2405,18 @@ function showError(message) {
 
         elements.errorMessage.textContent =
             message;
+
     }
 
     if (elements.retryButton) {
 
         elements.retryButton.hidden =
             !currentFile;
+
     }
 
     showScreen("errorScreen");
+
 }
 
 
@@ -2155,58 +2441,1176 @@ function resetApplication() {
     if (elements.fileInput) {
 
         elements.fileInput.value = "";
+
     }
 
     if (elements.cameraInput) {
 
         elements.cameraInput.value = "";
+
     }
 
     [
+
         "fields",
+
         "tables",
+
         "warnings",
+
         "preview"
+
     ].forEach(
+
         id => {
 
             elements[id]?.replaceChildren();
 
         }
+
     );
 
     if (elements.filename) {
 
         elements.filename.textContent = "";
+
     }
 
     if (elements.documentName) {
 
         elements.documentName.textContent = "";
+
     }
 
     if (elements.errorMessage) {
 
         elements.errorMessage.textContent = "";
+
     }
 
+    // Do not clear developer analytics.
+    // Preserve scan history for this session.
+
     showScreen("uploadScreen");
+
 }
 
 
 // =====================================================
-// 29. START APPLICATION
+// 29. INITIALIZE DEVELOPER ANALYTICS
+// =====================================================
+
+function initializeDeveloperAnalytics() {
+
+    loadScanAnalytics();
+
+    elements.developerToggle?.addEventListener(
+
+        "click",
+
+        toggleDeveloperPanel
+
+    );
+
+    elements.developerLoginForm?.addEventListener(
+
+        "submit",
+
+        authenticateDeveloper
+
+    );
+
+    elements.developerLogout?.addEventListener(
+
+        "click",
+
+        logoutDeveloper
+
+    );
+
+    elements.analyticsRefresh?.addEventListener(
+
+        "click",
+
+        renderAnalyticsDashboard
+
+    );
+
+    elements.analyticsClear?.addEventListener(
+
+        "click",
+
+        clearAnalyticsHistory
+
+    );
+
+    developerAuthenticated = false;
+
+    if (elements.developerLoginPanel) {
+
+        elements.developerLoginPanel.hidden = true;
+
+    }
+
+    if (elements.developerDashboard) {
+
+        elements.developerDashboard.hidden = true;
+
+    }
+
+}
+
+
+// =====================================================
+// 30. TOGGLE DEVELOPER PANEL
+// =====================================================
+
+function toggleDeveloperPanel() {
+
+    if (
+        !elements.developerLoginPanel ||
+        !elements.developerDashboard
+    ) {
+
+        return;
+
+    }
+
+    if (developerAuthenticated) {
+
+        elements.developerLoginPanel.hidden = true;
+
+        elements.developerDashboard.hidden =
+            !elements.developerDashboard.hidden;
+
+        if (!elements.developerDashboard.hidden) {
+
+            renderAnalyticsDashboard();
+
+        }
+
+    } else {
+
+        elements.developerDashboard.hidden = true;
+
+        elements.developerLoginPanel.hidden =
+            !elements.developerLoginPanel.hidden;
+
+        if (!elements.developerLoginPanel.hidden) {
+
+            elements.developerMobile?.focus();
+
+        }
+
+    }
+
+}
+
+
+// =====================================================
+// 31. AUTHENTICATE DEVELOPER
+// =====================================================
+
+async function authenticateDeveloper(event) {
+
+    event.preventDefault();
+
+    const mobile =
+        elements.developerMobile.value.trim();
+
+    const password =
+        elements.developerPassword.value;
+
+    elements.developerLoginError.textContent = "";
+
+    if (!/^\d{10}$/.test(mobile)) {
+
+        elements.developerLoginError.textContent =
+            "Enter a valid 10-digit mobile number.";
+
+        return;
+
+    }
+
+    if (!password) {
+
+        elements.developerLoginError.textContent =
+            "Enter your password.";
+
+        return;
+
+    }
+
+    elements.developerLoginButton.disabled = true;
+
+    elements.developerLoginButton.textContent =
+        "Verifying...";
+
+    const controller =
+        new AbortController();
+
+    const timeoutId = setTimeout(
+
+        () => controller.abort(),
+
+        20000
+
+    );
+
+    try {
+
+        // Credentials are validated by Lambda 1.
+        // No credentials are hardcoded in JavaScript.
+
+        const response = await fetch(
+
+            API_ENDPOINT,
+
+            {
+
+                method: "POST",
+
+                mode: "cors",
+
+                credentials: "omit",
+
+                headers: {
+
+                    "Content-Type":
+                        "application/json"
+
+                },
+
+                body: JSON.stringify({
+
+                    action: "developerLogin",
+
+                    mobile,
+
+                    password
+
+                }),
+
+                signal: controller.signal
+
+            }
+
+        );
+
+        const result = await response.json();
+
+        if (
+            response.status === 401 ||
+            response.status === 403
+        ) {
+
+            throw new Error(
+                "Invalid mobile number or password."
+            );
+
+        }
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Developer login service is unavailable."
+            );
+
+        }
+
+        if (result.authenticated !== true) {
+
+            throw new Error(
+                "Developer authentication failed."
+            );
+
+        }
+
+        developerAuthenticated = true;
+
+        elements.developerLoginPanel.hidden = true;
+
+        elements.developerDashboard.hidden = false;
+
+        renderAnalyticsDashboard();
+
+    } catch (error) {
+
+        developerAuthenticated = false;
+
+        elements.developerDashboard.hidden = true;
+
+        elements.developerLoginError.textContent =
+
+            error.name === "AbortError"
+
+                ? "Login request timed out."
+
+                : error.message ||
+                  "Unable to verify credentials.";
+
+    } finally {
+
+        clearTimeout(timeoutId);
+
+        elements.developerPassword.value = "";
+
+        elements.developerLoginButton.disabled = false;
+
+        elements.developerLoginButton.textContent =
+            "Login";
+
+    }
+
+}
+
+
+// =====================================================
+// 32. DEVELOPER LOGOUT
+// =====================================================
+
+function logoutDeveloper() {
+
+    developerAuthenticated = false;
+
+    elements.developerDashboard.hidden = true;
+
+    elements.developerLoginPanel.hidden = true;
+
+    elements.developerMobile.value = "";
+
+    elements.developerPassword.value = "";
+
+    elements.developerLoginError.textContent = "";
+
+    elements.analyticsTableBody.replaceChildren();
+
+    [
+
+        "analyticsTotalScans",
+
+        "analyticsSuccessScans",
+
+        "analyticsFailedScans",
+
+        "analyticsInputTokens",
+
+        "analyticsOutputTokens",
+
+        "analyticsTotalTokens",
+
+        "analyticsAverageTime"
+
+    ].forEach(
+
+        id => {
+
+            if (elements[id]) {
+
+                elements[id].textContent = "—";
+
+            }
+
+        }
+
+    );
+
+}
+
+
+// =====================================================
+// 33. ANALYTICS VALIDATION
+// =====================================================
+
+function validAnalyticsNumber(value) {
+
+    return (
+
+        typeof value === "number" &&
+
+        Number.isFinite(value) &&
+
+        value >= 0
+
+    ) ? value : null;
+
+}
+
+
+function validAnalyticsText(
+    value,
+    fallback = "N/A"
+) {
+
+    return (
+
+        typeof value === "string" &&
+
+        value.trim()
+
+    ) ? value.slice(0, 256) : fallback;
+
+}
+
+
+function normalizeAnalytics(analytics) {
+
+    if (
+        !analytics ||
+        typeof analytics !== "object" ||
+        typeof analytics.scanId !== "string" ||
+        !analytics.scanId.trim()
+    ) {
+
+        return null;
+
+    }
+
+    return {
+
+        scanId:
+            validAnalyticsText(
+                analytics.scanId
+            ),
+
+        timestamp:
+            validAnalyticsText(
+                analytics.timestamp
+            ),
+
+        modelName:
+            validAnalyticsText(
+                analytics.modelName
+            ),
+
+        bedrockRegion:
+            validAnalyticsText(
+                analytics.bedrockRegion
+            ),
+
+        documentType:
+            validAnalyticsText(
+                analytics.documentType,
+                "unknown"
+            ),
+
+        mimeType:
+            validAnalyticsText(
+                analytics.mimeType
+            ),
+
+        fileSizeBytes:
+            validAnalyticsNumber(
+                analytics.fileSizeBytes
+            ),
+
+        inputTokens:
+            validAnalyticsNumber(
+                analytics.inputTokens
+            ),
+
+        outputTokens:
+            validAnalyticsNumber(
+                analytics.outputTokens
+            ),
+
+        totalTokens:
+            validAnalyticsNumber(
+                analytics.totalTokens
+            ),
+
+        cacheReadInputTokens:
+            validAnalyticsNumber(
+                analytics.cacheReadInputTokens
+            ),
+
+        cacheWriteInputTokens:
+            validAnalyticsNumber(
+                analytics.cacheWriteInputTokens
+            ),
+
+        maxOutputTokens:
+            validAnalyticsNumber(
+                analytics.maxOutputTokens
+            ),
+
+        aiCalls:
+            validAnalyticsNumber(
+                analytics.aiCalls
+            ),
+
+        filterAiCalls:
+            validAnalyticsNumber(
+                analytics.filterAiCalls
+            ),
+
+        aiDurationSeconds:
+            validAnalyticsNumber(
+                analytics.aiDurationSeconds
+            ),
+
+        filterDurationSeconds:
+            validAnalyticsNumber(
+                analytics.filterDurationSeconds
+            ),
+
+        totalDurationSeconds:
+            validAnalyticsNumber(
+                analytics.totalDurationSeconds
+            ),
+
+        bedrockLatencyMs:
+            validAnalyticsNumber(
+                analytics.bedrockLatencyMs
+            ),
+
+        extractedFields:
+            validAnalyticsNumber(
+                analytics.extractedFields
+            ),
+
+        retainedFields:
+            validAnalyticsNumber(
+                analytics.retainedFields
+            ),
+
+        extractedTables:
+            validAnalyticsNumber(
+                analytics.extractedTables
+            ),
+
+        retainedTables:
+            validAnalyticsNumber(
+                analytics.retainedTables
+            ),
+
+        stopReason:
+            validAnalyticsText(
+                analytics.stopReason
+            ),
+
+        configVersion:
+            validAnalyticsText(
+                analytics.configVersion
+            ),
+
+        status:
+
+            analytics.status === "Success"
+
+                ? "Success"
+
+                : analytics.status === "Failed"
+
+                    ? "Failed"
+
+                    : "Unknown",
+
+        errorStage:
+            validAnalyticsText(
+                analytics.errorStage,
+                "-"
+            )
+
+    };
+
+}
+
+
+// =====================================================
+// 34. LOAD ANALYTICS HISTORY
+// =====================================================
+
+function loadScanAnalytics() {
+
+    try {
+
+        const stored = sessionStorage.getItem(
+            ANALYTICS_STORAGE_KEY
+        );
+
+        const parsed = stored
+
+            ? JSON.parse(stored)
+
+            : [];
+
+        scanAnalyticsHistory =
+
+            Array.isArray(parsed)
+
+                ? parsed
+                    .map(normalizeAnalytics)
+                    .filter(Boolean)
+
+                : [];
+
+    } catch {
+
+        scanAnalyticsHistory = [];
+
+    }
+
+}
+
+
+// =====================================================
+// 35. SAVE ANALYTICS HISTORY
+// =====================================================
+
+function saveScanAnalytics() {
+
+    try {
+
+        sessionStorage.setItem(
+
+            ANALYTICS_STORAGE_KEY,
+
+            JSON.stringify(
+                scanAnalyticsHistory
+            )
+
+        );
+
+    } catch {
+
+        console.warn(
+            "Analytics could not be saved to session storage."
+        );
+
+    }
+
+}
+
+
+// =====================================================
+// 36. RECORD EVERY SCAN
+// =====================================================
+
+function recordScanAnalytics(analytics) {
+
+    const record =
+        normalizeAnalytics(analytics);
+
+    if (!record) return;
+
+    const existingIndex =
+        scanAnalyticsHistory.findIndex(
+
+            item =>
+                item.scanId === record.scanId
+
+        );
+
+    if (existingIndex >= 0) {
+
+        scanAnalyticsHistory[existingIndex] =
+            record;
+
+    } else {
+
+        scanAnalyticsHistory.unshift(record);
+
+    }
+
+    saveScanAnalytics();
+
+    // Automatically update the table
+    // whenever a scan finishes.
+
+    if (developerAuthenticated) {
+
+        renderAnalyticsDashboard();
+
+    }
+
+}
+
+
+// =====================================================
+// 37. FORMAT ANALYTICS VALUES
+// =====================================================
+
+function formatAnalyticsNumber(value) {
+
+    return validAnalyticsNumber(value) !== null
+
+        ? value.toLocaleString("en-IN")
+
+        : "N/A";
+
+}
+
+
+function formatAnalyticsTime(value) {
+
+    return validAnalyticsNumber(value) !== null
+
+        ? value.toFixed(2) + " sec"
+
+        : "N/A";
+
+}
+
+
+function formatAnalyticsFileSize(bytes) {
+
+    if (
+        validAnalyticsNumber(bytes) === null
+    ) {
+
+        return "N/A";
+
+    }
+
+    if (bytes >= 1024 * 1024) {
+
+        return (
+            bytes / (1024 * 1024)
+        ).toFixed(2) + " MB";
+
+    }
+
+    return (
+        bytes / 1024
+    ).toFixed(2) + " KB";
+
+}
+
+
+function formatAnalyticsDate(value) {
+
+    if (typeof value !== "string") {
+
+        return "N/A";
+
+    }
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+
+        return "N/A";
+
+    }
+
+    return date.toLocaleString(
+
+        "en-IN",
+
+        {
+
+            timeZone: "Asia/Kolkata",
+
+            day: "2-digit",
+
+            month: "short",
+
+            year: "numeric",
+
+            hour: "2-digit",
+
+            minute: "2-digit",
+
+            second: "2-digit"
+
+        }
+
+    );
+
+}
+
+
+// =====================================================
+// 38. ANALYTICS SUMMARY
+// =====================================================
+
+function updateAnalyticsSummary() {
+
+    const totalScans =
+        scanAnalyticsHistory.length;
+
+    const successfulScans =
+        scanAnalyticsHistory.filter(
+
+            item => item.status === "Success"
+
+        ).length;
+
+    const failedScans =
+        scanAnalyticsHistory.filter(
+
+            item => item.status === "Failed"
+
+        ).length;
+
+    function sumKnownValues(key) {
+
+        const values =
+            scanAnalyticsHistory
+
+                .map(item => item[key])
+
+                .filter(
+                    value =>
+                        validAnalyticsNumber(value) !== null
+                );
+
+        if (
+            totalScans > 0 &&
+            values.length === 0
+        ) {
+
+            return null;
+
+        }
+
+        return values.reduce(
+
+            (total, value) => total + value,
+
+            0
+
+        );
+
+    }
+
+    const validDurations =
+        scanAnalyticsHistory
+
+            .map(
+                item =>
+                    item.totalDurationSeconds
+            )
+
+            .filter(
+                value =>
+                    validAnalyticsNumber(value) !== null
+            );
+
+    const averageTime =
+
+        validDurations.length > 0
+
+            ? validDurations.reduce(
+
+                (total, value) =>
+                    total + value,
+
+                0
+
+            ) / validDurations.length
+
+            : null;
+
+    const summary = {
+
+        analyticsTotalScans:
+            formatAnalyticsNumber(totalScans),
+
+        analyticsSuccessScans:
+            formatAnalyticsNumber(successfulScans),
+
+        analyticsFailedScans:
+            formatAnalyticsNumber(failedScans),
+
+        analyticsInputTokens:
+            formatAnalyticsNumber(
+                sumKnownValues("inputTokens")
+            ),
+
+        analyticsOutputTokens:
+            formatAnalyticsNumber(
+                sumKnownValues("outputTokens")
+            ),
+
+        analyticsTotalTokens:
+            formatAnalyticsNumber(
+                sumKnownValues("totalTokens")
+            ),
+
+        analyticsAverageTime:
+            formatAnalyticsTime(averageTime)
+
+    };
+
+    Object.entries(summary).forEach(
+
+        ([id, value]) => {
+
+            if (elements[id]) {
+
+                elements[id].textContent =
+                    value;
+
+            }
+
+        }
+
+    );
+
+}
+
+
+// =====================================================
+// 39. RENDER DYNAMIC ANALYTICS TABLE
+// =====================================================
+
+function renderAnalyticsDashboard() {
+
+    if (!developerAuthenticated) {
+
+        return;
+
+    }
+
+    updateAnalyticsSummary();
+
+    const tbody =
+        elements.analyticsTableBody;
+
+    if (!tbody) return;
+
+    tbody.replaceChildren();
+
+    if (scanAnalyticsHistory.length === 0) {
+
+        const row =
+            document.createElement("tr");
+
+        const cell =
+            document.createElement("td");
+
+        cell.colSpan = 27;
+
+        cell.className =
+            "analytics-empty";
+
+        cell.textContent =
+            "No scans recorded in this browser session.";
+
+        row.appendChild(cell);
+
+        tbody.appendChild(row);
+
+        return;
+
+    }
+
+    scanAnalyticsHistory.forEach(
+
+        (record, index) => {
+
+            const row =
+                document.createElement("tr");
+
+            const values = [
+
+                index + 1,
+
+                formatAnalyticsDate(
+                    record.timestamp
+                ),
+
+                record.documentType,
+
+                record.modelName,
+
+                formatAnalyticsNumber(
+                    record.inputTokens
+                ),
+
+                formatAnalyticsNumber(
+                    record.outputTokens
+                ),
+
+                formatAnalyticsNumber(
+                    record.totalTokens
+                ),
+
+                formatAnalyticsTime(
+                    record.aiDurationSeconds
+                ),
+
+                formatAnalyticsTime(
+                    record.filterDurationSeconds
+                ),
+
+                formatAnalyticsTime(
+                    record.totalDurationSeconds
+                ),
+
+                record.status,
+
+                formatAnalyticsFileSize(
+                    record.fileSizeBytes
+                ),
+
+                record.mimeType,
+
+                formatAnalyticsNumber(
+                    record.aiCalls
+                ),
+
+                formatAnalyticsNumber(
+                    record.filterAiCalls
+                ),
+
+                formatAnalyticsNumber(
+                    record.extractedFields
+                ),
+
+                formatAnalyticsNumber(
+                    record.retainedFields
+                ),
+
+                formatAnalyticsNumber(
+                    record.extractedTables
+                ),
+
+                formatAnalyticsNumber(
+                    record.retainedTables
+                ),
+
+                record.stopReason,
+
+                record.errorStage,
+
+                record.bedrockRegion,
+
+                formatAnalyticsNumber(
+                    record.maxOutputTokens
+                ),
+
+                formatAnalyticsNumber(
+                    record.cacheReadInputTokens
+                ),
+
+                formatAnalyticsNumber(
+                    record.cacheWriteInputTokens
+                ),
+
+                record.configVersion,
+
+                record.scanId
+
+            ];
+
+            values.forEach(
+
+                (value, columnIndex) => {
+
+                    const cell =
+                        document.createElement("td");
+
+                    cell.textContent =
+                        String(value ?? "N/A");
+
+                    if (
+                        columnIndex >= 4 &&
+                        columnIndex <= 6
+                    ) {
+
+                        cell.classList.add(
+                            "analytics-token-cell"
+                        );
+
+                    }
+
+                    if (columnIndex === 10) {
+
+                        if (
+                            record.status === "Success"
+                        ) {
+
+                            cell.className =
+                                "analytics-status-success";
+
+                        } else if (
+                            record.status === "Failed"
+                        ) {
+
+                            cell.className =
+                                "analytics-status-failed";
+
+                        }
+
+                    }
+
+                    row.appendChild(cell);
+
+                }
+
+            );
+
+            tbody.appendChild(row);
+
+        }
+
+    );
+
+}
+
+
+// =====================================================
+// 40. CLEAR ANALYTICS HISTORY
+// =====================================================
+
+function clearAnalyticsHistory() {
+
+    if (!developerAuthenticated) {
+
+        return;
+
+    }
+
+    const confirmed = window.confirm(
+
+        "Clear all analytics for this browser session?"
+
+    );
+
+    if (!confirmed) return;
+
+    scanAnalyticsHistory = [];
+
+    try {
+
+        sessionStorage.removeItem(
+            ANALYTICS_STORAGE_KEY
+        );
+
+    } catch {
+
+        console.warn(
+            "Unable to clear analytics session storage."
+        );
+
+    }
+
+    renderAnalyticsDashboard();
+
+}
+
+
+// =====================================================
+// 41. START APPLICATION
 // =====================================================
 
 if (document.readyState === "loading") {
 
     document.addEventListener(
+
         "DOMContentLoaded",
+
         initializeApplication,
+
         { once: true }
+
     );
 
 } else {
 
     initializeApplication();
+
 }
